@@ -42,7 +42,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .row small{display:block;font-weight:400}
 .step{display:flex;align-items:center;gap:4px;flex:none}
 .step button{width:48px;padding:0;font-size:24px;line-height:1}
-.step input{width:78px;height:48px;border:0;background:none;text-align:center;font-size:27px;font-weight:800;border-radius:12px;padding:0}
+.step button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.step input{width:78px;height:48px;border:1px solid #3a4b73;background:var(--bg);text-align:center;font-size:27px;font-weight:800;border-radius:12px;padding:0}
 .eq{text-align:center;padding:10px 0 2px;color:var(--soft)}
 .eq b{color:var(--yellow)}
 summary{font-weight:700;cursor:pointer;min-height:32px;display:flex;align-items:center;justify-content:space-between;list-style:none}
@@ -84,6 +85,7 @@ ol{padding:6px 0 0 20px;color:var(--soft)}ol li{padding:5px 0}ol b{color:var(--t
 #tabs:empty{display:none}
 #tabs button{min-height:44px;padding:4px 14px;border-radius:14px;font-size:15px}
 #tabs [aria-pressed=true]{background:var(--yellow);color:var(--bg)}
+#restRow.off{opacity:.55}
 #run.rest #num{color:var(--yellow)}
 .sum{text-align:center;padding:26px 16px}
 #total{font-size:min(17vw,72px);line-height:1.05;font-weight:800;letter-spacing:-2px;color:var(--yellow);white-space:nowrap}
@@ -106,10 +108,10 @@ footer{text-align:center}
       <div class="step"><button aria-label="Menej drepov">−</button><input id="goal" inputmode="numeric" autocomplete="off"><button aria-label="Viac drepov">+</button></div></div>
     <div class="row"><label for="kg">Váha v kg<small class="soft">0 = bez činky</small></label>
       <div class="step"><button aria-label="Menej kíl">−</button><input id="kg" inputmode="decimal" autocomplete="off"><button aria-label="Viac kíl">+</button></div></div>
-    <div class="row" id="restRow"><label for="rest">Pauza<small class="soft">sekundy medzi sériami</small></label>
+    <div class="row" id="restRow"><label for="rest">Pauza<small class="soft" id="restL">sekundy medzi sériami</small></label>
       <div class="step"><button aria-label="Kratšia prestávka">−</button><input id="rest" inputmode="numeric" autocomplete="off"><button aria-label="Dlhšia prestávka">+</button></div></div>
     <p class="eq" id="plan"></p>
-    <p class="soft tip">Nastav si to pred začiatkom. Drepy a váhu vieš opraviť aj na konci.</p>
+    <p class="soft tip">Číslo môžeš aj napísať, tlačidlo podržať. Nastav si to pred začiatkom. Drepy a váhu vieš opraviť aj na konci.</p>
   </section>
   <details class="card"><summary>Ako na to</summary>
     <ol>
@@ -124,12 +126,12 @@ footer{text-align:center}
     <div class="row"><label for="prep">Odpočet<small class="soft">sekundy na prípravu</small></label>
       <div class="step"><button aria-label="Kratšie odpočítavanie">−</button><input id="prep" inputmode="numeric" autocomplete="off"><button aria-label="Dlhšie odpočítavanie">+</button></div></div>
     <div class="row"><label for="depth">Hĺbka drepu<small class="soft">sklon stehna, od ktorého sa drep uzná</small></label><b id="depthv"></b></div>
-    <input type="range" id="depth" min="30" max="90" step="5">
+    <input type="range" id="depth" min="30" max="75" step="5">
     <div class="row"><label for="voice">Hovoriť čísla nahlas</label><input type="checkbox" id="voice"></div>
   </details>
   <section class="card nums"><div><b id="sAll"></b><span class="soft">drepov spolu</span></div><div><b id="sKg"></b><span class="soft">kg spolu</span></div><div><b id="sBest"></b><span class="soft">rekord série</span></div></section>
   <section class="card" id="histBox" hidden><h2>História</h2><ul id="hist"></ul></section>
-  <footer class="soft">© pettynko · verzia 5</footer>
+  <footer class="soft">© pettynko · verzia 7</footer>
   <div class="bar"><button id="manual">Zapísať ručne</button><button class="main" id="start">Začať</button></div>
 </main>
 
@@ -179,6 +181,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const cfg=Object.assign({goal:20,depth:40,voice:true,kg:0,prep:10,sets:1,rest:60},load('drepomer.cfg',{}));
 if(!cfg.v3){cfg.v3=true;if(cfg.depth===60)cfg.depth=40} // pôvodných 60° bolo pre vrecko priveľa
+cfg.depth=Math.min(75,cfg.depth); // viac vo vrecku väčšinou nevychádza
 let hist=load('drepomer.hist',[]);
 const saveCfg=()=>save('drepomer.cfg',cfg),saveHist=()=>save('drepomer.hist',hist);
 
@@ -250,19 +253,33 @@ function stepper(id,o){
   const put=v=>{v=Math.max(o.min,Math.min(o.max,o.dec?Math.round(v*100)/100:Math.round(v)));o.set(v);return v};
   const text=()=>{i.value=fmt(o.get()).replace(/\s/g,'')};
   const move=d=>{put(o.get()+d);text()};
-  m.onclick=()=>move(-o.step);p.onclick=()=>move(o.step);
+  for(const [b,dir] of [[m,-1],[p,1]]){
+    let timer=null,held=false;
+    const stop=()=>{clearTimeout(timer);timer=null};
+    // podržanie: po jednom, stále rýchlejšie, potom po 5 a po 10
+    const run=k=>{
+      held=true;
+      const big=k<20?1:k<45?5:10,v=o.get();
+      move(big===1?dir:dir>0?Math.floor(v/big)*big+big-v:Math.ceil(v/big)*big-big-v);
+      timer=setTimeout(()=>run(k+1),k<20?Math.max(50,180-k*12):90);
+    };
+    b.onpointerdown=e=>{if(e.button)return;stop();held=false;timer=setTimeout(()=>run(0),400)};
+    b.onpointerup=b.onpointercancel=b.onpointerleave=stop;
+    b.oncontextmenu=e=>e.preventDefault();
+    b.onclick=()=>{stop();if(held){held=false;return}move(dir)};
+  }
   i.onfocus=()=>i.select();
   i.oninput=()=>{const v=parseFloat(i.value.replace(',','.'));put(Number.isFinite(v)?v:o.min)};
   i.onblur=text;i.onkeydown=e=>{if(e.key==='Enter')i.blur()};
   return text;
 }
-const tGoal=stepper('goal',{min:1,max:999,step:5,get:()=>cfg.goal,set:v=>{cfg.goal=v;saveCfg();plan()}});
-const tKg=stepper('kg',{min:0,max:500,step:2.5,dec:true,get:()=>cfg.kg,set:v=>{cfg.kg=v;saveCfg();plan()}});
-const tSets=stepper('sets',{min:1,max:20,step:1,get:()=>cfg.sets,set:v=>{cfg.sets=v;saveCfg();plan()}});
-const tRest=stepper('rest',{min:5,max:600,step:15,get:()=>cfg.rest,set:v=>{cfg.rest=v;saveCfg()}});
-const tPrep=stepper('prep',{min:3,max:120,step:5,get:()=>cfg.prep,set:v=>{cfg.prep=v;saveCfg()}});
+const tGoal=stepper('goal',{min:1,max:999,get:()=>cfg.goal,set:v=>{cfg.goal=v;saveCfg();plan()}});
+const tKg=stepper('kg',{min:0,max:500,dec:true,get:()=>cfg.kg,set:v=>{cfg.kg=v;saveCfg();plan()}});
+const tSets=stepper('sets',{min:1,max:20,get:()=>cfg.sets,set:v=>{cfg.sets=v;saveCfg();plan()}});
+const tRest=stepper('rest',{min:5,max:600,get:()=>cfg.rest,set:v=>{cfg.rest=v;saveCfg()}});
+const tPrep=stepper('prep',{min:3,max:120,get:()=>cfg.prep,set:v=>{cfg.prep=v;saveCfg()}});
 function plan(){
-  const p=$('plan'),m=cfg.sets>1,N=cfg.sets*cfg.goal;$('restRow').hidden=!m;p.hidden=!cfg.kg&&!m;
+  const p=$('plan'),m=cfg.sets>1,N=cfg.sets*cfg.goal;$('restRow').classList.toggle('off',!m);$('restL').textContent=m?'sekundy medzi sériami':'platí od 2 sérií';p.hidden=!cfg.kg&&!m;
   p.innerHTML=(m?cfg.sets+' × ':'')+cfg.goal+(cfg.kg?` × ${fmt(cfg.kg)} kg = <b>${fmt(N*cfg.kg)} kg</b>`:` = <b>${N} ${word(N)}</b>`);
 }
 function home(){
@@ -400,8 +417,8 @@ function paint(){
     const b=document.createElement('button');b.textContent=`${i+1}. ${x.kg?x.n+' × '+fmt(x.kg)+' kg':x.n+' '+word(x.n)}`;
     b.setAttribute('aria-pressed',i===R.i);b.onclick=()=>{R.i=i;tN();tDK();paint()};return b}):[]));
 }
-const tN=stepper('dN',{min:0,max:9999,step:1,get:()=>one().n,set:v=>{one().n=v;result()}});
-const tDK=stepper('dKg',{min:0,max:500,step:2.5,dec:true,get:()=>one().kg,set:v=>{one().kg=v;result()}});
+const tN=stepper('dN',{min:0,max:9999,get:()=>one().n,set:v=>{one().n=v;result()}});
+const tDK=stepper('dKg',{min:0,max:500,dec:true,get:()=>one().kg,set:v=>{one().kg=v;result()}});
 function finish(){
   if(!S)return;
   if((S.phase==='calib'&&!S.sets.length)||(S.phase==='wait'&&S.hidden)){fail(S.hidden?'Displej zhasol skôr, než sa začalo počítať. Nevypínaj ho a vypni šetrič batérie.':'Počítanie sa ešte nezačalo. Postav sa pokojne a počkaj na dvojitý tón.');home();return}
