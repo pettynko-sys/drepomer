@@ -99,12 +99,12 @@ footer{text-align:center}
   </section>
   <details class="card"><summary>Nastavenia</summary>
     <div class="row"><label for="depth">Hĺbka drepu<small class="soft">sklon stehna, od ktorého sa drep uzná</small></label><b id="depthv"></b></div>
-    <input type="range" id="depth" min="40" max="90" step="5">
+    <input type="range" id="depth" min="30" max="90" step="5">
     <div class="row"><label for="voice">Hovoriť čísla nahlas</label><input type="checkbox" id="voice"></div>
   </details>
   <section class="card nums"><div><b id="sAll"></b><span class="soft">drepov spolu</span></div><div><b id="sKg"></b><span class="soft">kg spolu</span></div><div><b id="sBest"></b><span class="soft">rekord série</span></div></section>
   <section class="card" id="histBox" hidden><h2>História</h2><ul id="hist"></ul></section>
-  <footer class="soft">© pettynko</footer>
+  <footer class="soft">© pettynko · verzia 3</footer>
   <div class="bar"><button id="manual">Zapísať ručne</button><button class="main" id="start">Začať</button></div>
 </main>
 
@@ -134,7 +134,7 @@ footer{text-align:center}
     <div class="row"><label for="dKg">Váha v kg<small class="soft">0 = bez činky</small></label>
       <div class="step"><button aria-label="Menej kíl">−</button><input id="dKg" inputmode="decimal" autocomplete="off"><button aria-label="Viac kíl">+</button></div></div>
   </section>
-  <section class="card nums" id="dStats"><div><b id="dAvg"></b><span class="soft">priemerná hĺbka</span></div><div><b id="dShal"></b><span class="soft">plytké</span></div><div><b id="dTime"></b><span class="soft">čas</span></div></section>
+  <section class="card nums" id="dStats"><div><b id="dAvg"></b><span class="soft" id="dAvgL"></span></div><div><b id="dShal"></b><span class="soft">plytké</span></div><div><b id="dTime"></b><span class="soft">čas</span></div></section>
   <p id="dHint" class="soft"></p>
   <div class="bar"><button id="cancel">Zrušiť</button><button class="main" id="ok">Hotovo</button></div>
 </main>
@@ -149,38 +149,47 @@ const vol=h=>h.n*(h.kg||0); // zdvihnuté kilá = drepy × váha
 /* ---------- Ukladanie ---------- */
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const cfg=Object.assign({goal:20,depth:60,voice:true,kg:0},load('drepomer.cfg',{}));
+const cfg=Object.assign({goal:20,depth:40,voice:true,kg:0},load('drepomer.cfg',{}));
+if(!cfg.v3){cfg.v3=true;if(cfg.depth===60)cfg.depth=40} // pôvodných 60° bolo pre vrecko priveľa
 let hist=load('drepomer.hist',[]);
 const saveCfg=()=>save('drepomer.cfg',cfg),saveHist=()=>save('drepomer.hist',hist);
 
 /* ---------- Počítanie ----------
-   Porovnáva smer gravitácie s postojom zo začiatku. Nezáleží na tom,
-   ako je mobil vo vrecku otočený. */
-const UP=25, SHALLOW=35, MIN_MS=500, MAX_MS=10000;
+   Sleduje sklon stehna oproti postoju. Drep je pohyb dole a späť hore,
+   meria sa od posledného postoja, takže nevadí, keď sa mobil vo vrecku posunie. */
+const START=20, SHALLOW=25, MIN_MS=350, MAX_MS=10000;
 class Detector{
-  constructor(ref,depth){this.ref=ref;this.g=[...ref];this.depth=depth;this.t=null;this.down=false;this.peak=0;this.angle=0}
+  constructor(ref,depth){this.ref=ref;this.g=[...ref];this.depth=depth;this.t=null;this.down=false;this.low=0;this.peak=0;this.angle=0;this.tilt=0;this.still=this.g;this.ts=0}
   add(a,t){
     const dt=this.t===null?0.016:Math.min(.2,(t-this.t)/1000);this.t=t;
     const k=1-Math.exp(-dt/.12);
     this.g=this.g.map((v,i)=>v+k*(a[i]-v));
-    const A=this.angle=angle(this.g,this.ref);
-    if(!this.down&&A>UP){this.down=true;this.t0=t;this.peak=A;this.hit=false}
+    let A=this.angle=angle(this.g,this.ref);
     let ev=null;
+    if(angle(this.g,this.still)>6){this.still=this.g;this.ts=t}
+    // stojíš, ale mobil sa vo vrecku posunul: nový postoj sa berie ako základ
+    if(this.down&&!this.hit&&t-this.ts>1500){this.rebase();A=0}
+    if(!this.down){
+      this.low=A<this.low?A:A<this.low+8?this.low+(1-Math.exp(-dt/2))*(A-this.low):this.low;
+      if(A>this.low+START){this.down=true;this.t0=t;this.peak=A;this.hit=false}
+      else if(A<this.low+8){const s=1-Math.exp(-dt/3);this.ref=this.ref.map((v,i)=>v+s*(this.g[i]-v))}
+    }
+    this.tilt=Math.max(0,A-this.low);
     if(this.down){
       this.peak=Math.max(this.peak,A);
-      if(!this.hit&&A>=this.depth){this.hit=true;ev={type:'deep'}}
-      if(A<UP-5){
-        this.down=false;const d=t-this.t0;
-        if(d>=MIN_MS&&d<=MAX_MS){
-          if(this.hit)ev={type:'rep',peak:this.peak};
-          else if(this.peak>=SHALLOW)ev={type:'shallow',peak:this.peak};
+      const size=this.peak-this.low,d=t-this.t0;
+      if(!this.hit&&size>=this.depth){this.hit=true;ev={type:'deep'}}
+      if(A<this.peak-size*.55){
+        this.down=false;this.low=A;
+        if(d>=MIN_MS){
+          if(this.hit)ev={type:'rep',peak:size};
+          else if(size>=SHALLOW)ev={type:'shallow',peak:size};
         }
-      }
-    }else if(A<15){ // pomaly dorovnáva posun mobilu vo vrecku
-      const s=1-Math.exp(-dt/20);this.ref=this.ref.map((v,i)=>v+s*(this.g[i]-v));
+      }else if(d>MAX_MS)this.rebase(); // sadol si alebo sa mobil otočil: začni odznova
     }
     return ev;
   }
+  rebase(){this.ref=[...this.g];this.down=false;this.hit=false;this.low=this.angle=this.tilt=0}
 }
 const len=v=>Math.hypot(...v);
 function angle(a,b){const c=(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/(len(a)*len(b)||1);return Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI}
@@ -255,7 +264,7 @@ $('start').onclick=async()=>{
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
   say('Priprav sa');
   if(!window.isSecureContext||!window.DeviceMotionEvent)return fail('Senzor pohybu tu nie je dostupný. Appku treba otvoriť v mobile cez adresu https.');
-  S={phase:'wait',n:0,kg:cfg.kg,shallow:0,peaks:[],buf:[],entry:null,seen:0};
+  S={phase:'wait',n:0,kg:cfg.kg,shallow:0,peaks:[],buf:[],entry:null,seen:0,hidden:false,max:[]};
   const cur=S;
   if(DeviceMotionEvent.requestPermission){
     let r='';try{r=await DeviceMotionEvent.requestPermission()}catch{r='denied'}
@@ -273,7 +282,7 @@ $('start').onclick=async()=>{
     if(S!==cur)return;
     if(c===from-2&&!S.seen)return fail('Mobil neposiela údaje zo senzora pohybu. Skús to v Chrome alebo Safari.');
     if(c>0){$('num').textContent=c;if(c<=3)tone(500);c--;cur.timer=setTimeout(tick,1000)}
-    else{S.phase='calib';S.buf=[];$('num').textContent='';$('msg').textContent='Stoj pokojne…'}
+    else{S.phase='calib';S.calib=performance.now();S.buf=[];$('num').textContent='';$('msg').textContent='Stoj pokojne…'}
   };
   tick();
 };
@@ -284,12 +293,13 @@ function motion(e){
     S.buf.push({v,t});S.buf=S.buf.filter(b=>t-b.t<1200);
     if(S.buf.length<8||t-S.buf[0].t<1000)return;
     const m=[0,1,2].map(i=>S.buf.reduce((s,b)=>s+b.v[i],0)/S.buf.length);
-    if(len(m)<5||S.buf.some(b=>angle(b.v,m)>12))return; // ešte sa hýbe
+    if(len(m)<5||(t-S.calib<4000&&S.buf.some(b=>angle(b.v,m)>12)))return; // ešte sa hýbe
     S.det=new Detector(m,cfg.depth);S.phase='go';S.start=Date.now();
     $('msg').textContent='Drepuj!';tone(700,.15);tone(1050,.3,.16);buzz(200);draw();
   }else if(S.phase==='go'){
     const ev=S.det.add(v,t);
-    $('arc').setAttribute('stroke-dasharray',Math.min(100,S.det.angle)+' 100');
+    $('arc').setAttribute('stroke-dasharray',Math.min(100,S.det.tilt)+' 100');
+    const sec=Math.floor((Date.now()-S.start)/1000);S.max[sec]=Math.max(S.max[sec]||0,S.det.tilt);
     $('run').classList.toggle('deep',S.det.down&&S.det.hit);
     if(!ev)return;
     if(ev.type==='deep')tone(620,.08);
@@ -326,12 +336,18 @@ const tN=stepper('dN',{min:0,max:9999,step:1,get:()=>R.n,set:v=>{R.n=v;result()}
 const tDK=stepper('dKg',{min:0,max:500,step:2.5,dec:true,get:()=>R.kg,set:v=>{R.kg=v;result()}});
 function finish(){
   if(!S)return;
+  if(S.phase==='calib'||(S.phase==='wait'&&S.hidden)){fail(S.hidden?'Displej zhasol skôr, než sa začalo počítať. Nevypínaj ho a vypni šetrič batérie.':'Počítanie sa ešte nezačalo. Postav sa pokojne a počkaj na dvojitý tón.');home();return}
   if(S.phase!=='go'){finishSensors();home();show('home');return}
   R={n:S.n,kg:S.kg,entry:S.entry,manual:false};
   const avg=S.peaks.length?Math.round(S.peaks.reduce((a,b)=>a+b)/S.peaks.length):0,sec=Math.round((Date.now()-S.start)/1000);
-  $('dAvg').textContent=avg?avg+'°':'–';$('dShal').textContent=S.shallow;$('dTime').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  // bez posledných 3 sekúnd, vtedy sa mobil vyberá z vrecka
+  const top=Math.round(Math.max(0,...S.max.slice(0,-3).filter(Boolean)));
+  $('dAvg').textContent=(avg||top)+'°';$('dAvgL').textContent=avg?'priemerná hĺbka':'najväčší sklon';$('dShal').textContent=S.shallow;$('dTime').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
   $('dTitle').textContent=S.n>=cfg.goal?'Cieľ splnený!':'Koniec série';
-  $('dHint').textContent=S.shallow>S.n?'Veľa drepov bolo plytkých. Ak si išiel dosť nízko, zníž v nastaveniach hĺbku.':'Ak sa niečo zarátalo pri vyberaní mobilu, oprav počet drepov.';
+  $('dHint').textContent=S.hidden?'Displej počas série zhasol a vtedy sa nepočítalo. Nevypínaj ho a vypni šetrič batérie.'
+    :S.n===0&&top<SHALLOW?'Mobil sa takmer nenaklonil. Daj ho do predného vrecka nohavíc, aby ležal na stehne.'
+    :S.n===0||S.shallow>S.n?'Drepy vyšli plytké. Ak si išiel dosť nízko, zníž v nastaveniach hĺbku.'
+    :'Ak sa niečo zarátalo pri vyberaní mobilu, oprav počet drepov.';
   $('dStats').hidden=false;$('cancel').hidden=true;$('ok').textContent='Hotovo';
   finishSensors();tN();tDK();paint();show('done');
 }
@@ -353,9 +369,10 @@ sb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefa
 sb.addEventListener('keyup',rel);sb.addEventListener('contextmenu',e=>e.preventDefault());
 
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState!=='visible'||!S)return;
+  if(!S)return;
+  if(document.visibilityState!=='visible'){S.hidden=true;return}
   awake();try{ac&&ac.resume()}catch{}
-  if(S.phase==='go'){S.det.down=false;S.det.t=null;$('msg').textContent='Displej zhasol, vtedy sa nepočítalo'}
+  if(S.phase==='go'){S.det.down=false;S.det.low=S.det.angle;S.det.t=null;$('msg').textContent='Displej zhasol, vtedy sa nepočítalo'}
 });
 home();
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
