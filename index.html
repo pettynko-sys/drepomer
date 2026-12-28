@@ -56,8 +56,10 @@ input[type=checkbox]:checked{background:var(--yellow)}input[type=checkbox]:check
 .nums{display:flex;justify-content:space-between;gap:10px}
 .nums b{display:block;font-size:22px;line-height:1.2;white-space:nowrap}
 ul{list-style:none;padding:0}
-li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--key)}
-li div{flex:1}li b{display:block}li button{background:none;color:var(--soft);width:48px;font-size:22px;padding:0;flex:none}
+ol{padding:6px 0 0 20px;color:var(--soft)}ol li{padding:5px 0}ol b{color:var(--text)}
+.tip{text-align:center;padding-top:6px}
+#hist li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--key)}
+#hist li div{flex:1}#hist li b{display:block}#hist li button{background:none;color:var(--soft);width:48px;font-size:22px;padding:0;flex:none}
 .bar{position:sticky;bottom:0;margin:auto -16px 0;padding:14px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;background:linear-gradient(transparent,var(--bg) 22%)}
 .bar button{min-height:60px;border-radius:20px}
 .err{background:var(--red);color:#1c0503;padding:12px 14px;border-radius:16px;font-weight:600}
@@ -72,10 +74,17 @@ li div{flex:1}li b{display:block}li button{background:none;color:var(--soft);wid
 #run.deep #disc{fill:var(--yellow)}#run.deep #num,#run.deep #of{color:var(--bg)}
 #live{font-size:20px;font-weight:700;color:var(--yellow);min-height:28px}
 #shal{min-height:20px}
+#warn{background:var(--yellow);color:var(--bg);border-radius:20px;padding:12px 16px;font-weight:600;line-height:1.35}
+#warn b{display:block;font-size:20px;font-weight:800}
 #stop{position:relative;overflow:hidden;width:100%;min-height:68px;border-radius:20px;touch-action:none;-webkit-touch-callout:none}
 #stop i{position:absolute;inset:0;background:#b5281d;transform:scaleX(0);transform-origin:left}
 #stop.hold i{transform:scaleX(1);transition:transform 1.5s linear}
 #stop span{position:relative}
+#tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+#tabs:empty{display:none}
+#tabs button{min-height:44px;padding:4px 14px;border-radius:14px;font-size:15px}
+#tabs [aria-pressed=true]{background:var(--yellow);color:var(--bg)}
+#run.rest #num{color:var(--yellow)}
 .sum{text-align:center;padding:26px 16px}
 #total{font-size:min(17vw,72px);line-height:1.05;font-weight:800;letter-spacing:-2px;color:var(--yellow);white-space:nowrap}
 footer{text-align:center}
@@ -91,20 +100,36 @@ footer{text-align:center}
     <div id="bars" role="img"></div>
   </section>
   <section class="card">
-    <div class="row"><label for="goal">Cieľ<small class="soft">počet drepov</small></label>
+    <div class="row"><label for="sets">Série</label>
+      <div class="step"><button aria-label="Menej sérií">−</button><input id="sets" inputmode="numeric" autocomplete="off"><button aria-label="Viac sérií">+</button></div></div>
+    <div class="row"><label for="goal">Drepy<small class="soft">v jednej sérii</small></label>
       <div class="step"><button aria-label="Menej drepov">−</button><input id="goal" inputmode="numeric" autocomplete="off"><button aria-label="Viac drepov">+</button></div></div>
     <div class="row"><label for="kg">Váha v kg<small class="soft">0 = bez činky</small></label>
       <div class="step"><button aria-label="Menej kíl">−</button><input id="kg" inputmode="decimal" autocomplete="off"><button aria-label="Viac kíl">+</button></div></div>
+    <div class="row" id="restRow"><label for="rest">Pauza<small class="soft">sekundy medzi sériami</small></label>
+      <div class="step"><button aria-label="Kratšia prestávka">−</button><input id="rest" inputmode="numeric" autocomplete="off"><button aria-label="Dlhšia prestávka">+</button></div></div>
     <p class="eq" id="plan"></p>
+    <p class="soft tip">Nastav si to pred začiatkom. Drepy a váhu vieš opraviť aj na konci.</p>
   </section>
+  <details class="card"><summary>Ako na to</summary>
+    <ol>
+      <li><b>Pred začiatkom</b> nastav série, drepy, váhu a pauzu. Alebo nechaj, ako je, a váhu doplň na konci.</li>
+      <li>Daj <b>Začať</b> a vlož mobil do predného vrecka. Displej nevypínaj.</li>
+      <li>Stoj rovno a počkaj na dvojitý tón. Potom drepuj a medzi drepmi sa vždy vystri.</li>
+      <li>Po splnenej sérii začne pauza sama. Ak skončíš skôr, začne po 15 sekundách bez drepu.</li>
+      <li><b>Na konci</b> podrž tlačidlo a skontroluj výsledok. Ťukni na sériu a oprav drepy alebo váhu.</li>
+    </ol>
+  </details>
   <details class="card"><summary>Nastavenia</summary>
+    <div class="row"><label for="prep">Odpočet<small class="soft">sekundy na prípravu</small></label>
+      <div class="step"><button aria-label="Kratšie odpočítavanie">−</button><input id="prep" inputmode="numeric" autocomplete="off"><button aria-label="Dlhšie odpočítavanie">+</button></div></div>
     <div class="row"><label for="depth">Hĺbka drepu<small class="soft">sklon stehna, od ktorého sa drep uzná</small></label><b id="depthv"></b></div>
     <input type="range" id="depth" min="30" max="90" step="5">
     <div class="row"><label for="voice">Hovoriť čísla nahlas</label><input type="checkbox" id="voice"></div>
   </details>
   <section class="card nums"><div><b id="sAll"></b><span class="soft">drepov spolu</span></div><div><b id="sKg"></b><span class="soft">kg spolu</span></div><div><b id="sBest"></b><span class="soft">rekord série</span></div></section>
   <section class="card" id="histBox" hidden><h2>História</h2><ul id="hist"></ul></section>
-  <footer class="soft">© pettynko · verzia 3</footer>
+  <footer class="soft">© pettynko · verzia 5</footer>
   <div class="bar"><button id="manual">Zapísať ručne</button><button class="main" id="start">Začať</button></div>
 </main>
 
@@ -121,7 +146,8 @@ footer{text-align:center}
     </svg>
     <div><span id="num">0</span><span id="of"></span></div>
   </div>
-  <div><p id="live"></p><p id="shal" class="soft"></p></div>
+  <p id="warn" role="alert"></p>
+  <div id="info"><p id="live"></p><p id="shal" class="soft"></p></div>
   <button id="stop"><i></i><span>Podrž pre koniec</span></button>
 </main>
 
@@ -129,12 +155,14 @@ footer{text-align:center}
   <h1 id="dTitle"></h1>
   <section class="card sum"><p class="soft" id="tLab"></p><p id="total"></p><p id="calc" class="soft"></p></section>
   <section class="card">
+    <div id="tabs" role="group" aria-label="Vyber sériu"></div>
     <div class="row"><label for="dN">Drepy</label>
       <div class="step"><button aria-label="Uber drep">−</button><input id="dN" inputmode="numeric" autocomplete="off"><button aria-label="Pridaj drep">+</button></div></div>
     <div class="row"><label for="dKg">Váha v kg<small class="soft">0 = bez činky</small></label>
       <div class="step"><button aria-label="Menej kíl">−</button><input id="dKg" inputmode="decimal" autocomplete="off"><button aria-label="Viac kíl">+</button></div></div>
   </section>
   <section class="card nums" id="dStats"><div><b id="dAvg"></b><span class="soft" id="dAvgL"></span></div><div><b id="dShal"></b><span class="soft">plytké</span></div><div><b id="dTime"></b><span class="soft">čas</span></div></section>
+  <p id="dHow" class="soft"></p>
   <p id="dHint" class="soft"></p>
   <div class="bar"><button id="cancel">Zrušiť</button><button class="main" id="ok">Hotovo</button></div>
 </main>
@@ -149,7 +177,7 @@ const vol=h=>h.n*(h.kg||0); // zdvihnuté kilá = drepy × váha
 /* ---------- Ukladanie ---------- */
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const cfg=Object.assign({goal:20,depth:40,voice:true,kg:0},load('drepomer.cfg',{}));
+const cfg=Object.assign({goal:20,depth:40,voice:true,kg:0,prep:10,sets:1,rest:60},load('drepomer.cfg',{}));
 if(!cfg.v3){cfg.v3=true;if(cfg.depth===60)cfg.depth=40} // pôvodných 60° bolo pre vrecko priveľa
 let hist=load('drepomer.hist',[]);
 const saveCfg=()=>save('drepomer.cfg',cfg),saveHist=()=>save('drepomer.hist',hist);
@@ -230,9 +258,15 @@ function stepper(id,o){
 }
 const tGoal=stepper('goal',{min:1,max:999,step:5,get:()=>cfg.goal,set:v=>{cfg.goal=v;saveCfg();plan()}});
 const tKg=stepper('kg',{min:0,max:500,step:2.5,dec:true,get:()=>cfg.kg,set:v=>{cfg.kg=v;saveCfg();plan()}});
-function plan(){const p=$('plan');p.hidden=!cfg.kg;p.innerHTML=`${cfg.goal} × ${fmt(cfg.kg)} kg = <b>${fmt(cfg.goal*cfg.kg)} kg</b>`}
+const tSets=stepper('sets',{min:1,max:20,step:1,get:()=>cfg.sets,set:v=>{cfg.sets=v;saveCfg();plan()}});
+const tRest=stepper('rest',{min:5,max:600,step:15,get:()=>cfg.rest,set:v=>{cfg.rest=v;saveCfg()}});
+const tPrep=stepper('prep',{min:3,max:120,step:5,get:()=>cfg.prep,set:v=>{cfg.prep=v;saveCfg()}});
+function plan(){
+  const p=$('plan'),m=cfg.sets>1,N=cfg.sets*cfg.goal;$('restRow').hidden=!m;p.hidden=!cfg.kg&&!m;
+  p.innerHTML=(m?cfg.sets+' × ':'')+cfg.goal+(cfg.kg?` × ${fmt(cfg.kg)} kg = <b>${fmt(N*cfg.kg)} kg</b>`:` = <b>${N} ${word(N)}</b>`);
+}
 function home(){
-  tGoal();tKg();plan();
+  tGoal();tKg();tPrep();tSets();tRest();plan();
   $('depth').value=cfg.depth;$('depthv').textContent=cfg.depth+'°';$('voice').checked=cfg.voice;
   const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return d});
   const sums=days.map(d=>hist.filter(h=>new Date(h.t).toDateString()===d.toDateString()));
@@ -244,12 +278,15 @@ function home(){
   $('sKg').textContent=fmt(hist.reduce((s,h)=>s+vol(h),0));
   $('sBest').textContent=hist.reduce((m,h)=>Math.max(m,h.n),0);
   $('histBox').hidden=!hist.length;
-  $('hist').replaceChildren(...[...hist].sort((a,b)=>b.t-a.t).slice(0,30).map(h=>{
+  const groups=new Map();
+  for(const h of [...hist].reverse().sort((a,b)=>b.t-a.t)){const k=h.g||h;groups.has(k)?groups.get(k).unshift(h):groups.set(k,[h])}
+  $('hist').replaceChildren(...[...groups.values()].slice(0,30).map(a=>{
     const li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'),x=document.createElement('button');
-    b.textContent=h.kg?`${h.n} × ${fmt(h.kg)} kg = ${fmt(vol(h))} kg`:`${h.n} ${word(h.n)}`;
-    s.className='soft';s.textContent=new Date(h.t).toLocaleString('sk-SK',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    const h=a[0],n=a.reduce((s,h)=>s+h.n,0),kg=a.reduce((s,h)=>s+vol(h),0);
+    b.textContent=a.length>1?`${n} ${word(n)}${kg?' = '+fmt(kg)+' kg':''}`:h.kg?`${h.n} × ${fmt(h.kg)} kg = ${fmt(kg)} kg`:`${n} ${word(n)}`;
+    s.className='soft';s.textContent=(a.length>1?'Série '+a.map(h=>h.kg?h.n+'×'+fmt(h.kg):h.n).join(', ')+' · ':'')+new Date(h.t).toLocaleString('sk-SK',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
     x.textContent='×';x.setAttribute('aria-label','Vymazať záznam '+b.textContent);
-    x.onclick=()=>{if(confirm('Vymazať záznam '+b.textContent+'?')){hist=hist.filter(y=>y!==h);saveHist();home()}};
+    x.onclick=()=>{if(confirm('Vymazať záznam '+b.textContent+'?')){hist=hist.filter(y=>!a.includes(y));saveHist();home()}};
     d.append(b,s);li.append(d,x);return li}));
 }
 $('depth').oninput=e=>{cfg.depth=+e.target.value;$('depthv').textContent=cfg.depth+'°';saveCfg()};
@@ -262,30 +299,54 @@ $('start').onclick=async()=>{
   if(S)return;
   $('err').hidden=true;
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
-  say('Priprav sa');
+  say('Priprav sa. Nevypínaj displej.');
   if(!window.isSecureContext||!window.DeviceMotionEvent)return fail('Senzor pohybu tu nie je dostupný. Appku treba otvoriť v mobile cez adresu https.');
-  S={phase:'wait',n:0,kg:cfg.kg,shallow:0,peaks:[],buf:[],entry:null,seen:0,hidden:false,max:[]};
+  S={phase:'wait',n:0,kg:cfg.kg,sets:[],total:cfg.sets,g:'g'+Date.now(),last:0,start:0,shallow:0,peaks:[],buf:[],entry:null,seen:0,hidden:false,max:[]};
   const cur=S;
   if(DeviceMotionEvent.requestPermission){
     let r='';try{r=await DeviceMotionEvent.requestPermission()}catch{r='denied'}
     if(r==='denied')return fail('Bez prístupu k pohybu sa drepy nedajú počítať. Povoľ ho v nastavení stránky v prehliadači alebo appku zavri a otvor znova.');
   }
   window.addEventListener('devicemotion',motion);
-  awake();show('run');
+  awake().then(()=>{if(S===cur&&!wl)$('warn').innerHTML='<b>Nevypínaj displej!</b>Mobil ho môže zhasnúť aj sám. Vypni šetrič batérie.'});show('run');
   for(const k of ['num','of','shal','live'])$(k).textContent='';
   $('arc').setAttribute('stroke-dasharray','0 100');
   $('mark').setAttribute('stroke-dasharray','1.4 98.6');$('mark').setAttribute('stroke-dashoffset',-(cfg.depth-.7));
   $('msg').textContent='Daj mobil do predného vrecka a postav sa rovno';
-  // s činkou treba viac času na prípravu
-  let c=cur.kg?15:8;const from=c;
+  $('warn').innerHTML='<b>Nevypínaj displej!</b>Vlož mobil do vrecka rozsvietený, inak nebude počítať.';
+  $('warn').hidden=false;$('info').hidden=true;
+  let c=cfg.prep;const from=c;
   const tick=()=>{
     if(S!==cur)return;
     if(c===from-2&&!S.seen)return fail('Mobil neposiela údaje zo senzora pohybu. Skús to v Chrome alebo Safari.');
     if(c>0){$('num').textContent=c;if(c<=3)tone(500);c--;cur.timer=setTimeout(tick,1000)}
-    else{S.phase='calib';S.calib=performance.now();S.buf=[];$('num').textContent='';$('msg').textContent='Stoj pokojne…'}
+    else calib();
   };
   tick();
 };
+function calib(){S.phase='calib';S.calib=performance.now();S.buf=[];$('num').textContent='';$('of').textContent='';$('msg').textContent='Stoj pokojne…'}
+const IDLE=15000; // toľko bez drepu znamená, že séria skončila
+const goMsg=()=>S.total>1?`Séria ${S.sets.length} z ${S.total}`:'Drepuj!';
+function rest(txt){ // prestávka; pohyb sa počas nej nepočíta
+  S.phase='rest';const cur=S,end=Date.now()+cfg.rest*1000;let prev=null;
+  $('run').classList.remove('deep');$('run').classList.add('rest');$('arc').setAttribute('stroke-dasharray','0 100');
+  $('msg').textContent='Prestávka';$('of').textContent='sekúnd';$('live').textContent=`Potom séria ${S.sets.length+1} z ${S.total}`;$('shal').textContent='';
+  tone(520,.25);tone(390,.4,.25);buzz([200,100,200]);say(`${txt} Prestávka ${cfg.rest} sekúnd.`);
+  const tick=()=>{
+    if(S!==cur)return;
+    const c=Math.ceil((end-Date.now())/1000);
+    if(c<=0){$('run').classList.remove('rest');return calib()}
+    if(c!==prev){prev=c;$('num').textContent=c;if(c<=3)tone(500);if(c===10&&cfg.rest>=20)say('Desať sekúnd, postav sa.')}
+    cur.timer=setTimeout(tick,200);
+  };
+  tick();
+}
+function setOver(txt){ // koniec série: buď prestávka, alebo hotovo
+  if(S.sets.length<S.total)return rest(txt);
+  S.phase='end';$('run').classList.remove('deep');$('arc').setAttribute('stroke-dasharray','0 100');
+  $('num').textContent=S.sets.reduce((a,x)=>a+x.n,0);$('of').textContent='drepov spolu';$('msg').textContent='Tréning hotový!';
+  [660,880,1100,1320].forEach((f,i)=>tone(f,.22,i*.14));buzz([150,80,150,80,300]);setTimeout(()=>say(txt+' Tréning hotový.'),650);
+}
 function motion(e){
   const a=e.accelerationIncludingGravity;if(!S||!a||a.x==null)return;
   S.seen++;const v=[a.x,a.y,a.z],t=performance.now();
@@ -294,70 +355,78 @@ function motion(e){
     if(S.buf.length<8||t-S.buf[0].t<1000)return;
     const m=[0,1,2].map(i=>S.buf.reduce((s,b)=>s+b.v[i],0)/S.buf.length);
     if(len(m)<5||(t-S.calib<4000&&S.buf.some(b=>angle(b.v,m)>12)))return; // ešte sa hýbe
-    S.det=new Detector(m,cfg.depth);S.phase='go';S.start=Date.now();
-    $('msg').textContent='Drepuj!';tone(700,.15);tone(1050,.3,.16);buzz(200);draw();
+    S.det=new Detector(m,cfg.depth);S.phase='go';S.start=S.start||Date.now();S.n=0;S.sets.push({n:0,kg:S.kg,entry:null});$('warn').hidden=true;$('info').hidden=false;
+    $('msg').textContent=goMsg();tone(700,.15);tone(1050,.3,.16);buzz(200);if(S.total>1)setTimeout(()=>say('Séria '+S?.sets.length),450);draw();
   }else if(S.phase==='go'){
     const ev=S.det.add(v,t);
     $('arc').setAttribute('stroke-dasharray',Math.min(100,S.det.tilt)+' 100');
     const sec=Math.floor((Date.now()-S.start)/1000);S.max[sec]=Math.max(S.max[sec]||0,S.det.tilt);
     $('run').classList.toggle('deep',S.det.down&&S.det.hit);
-    if(!ev)return;
+    if(!ev){if(S.total>1&&S.n&&!S.det.down&&t-S.last>IDLE)setOver('');return}
     if(ev.type==='deep')tone(620,.08);
     if(ev.type==='shallow'){S.shallow++;tone(180,.3);$('msg').textContent='Plytký, choď nižšie';draw()}
     if(ev.type==='rep'){
-      S.n++;S.peaks.push(ev.peak);store();draw();buzz(60);
-      if(S.n===cfg.goal){$('msg').textContent='Cieľ splnený!';[660,880,1100,1320].forEach((f,i)=>tone(f,.22,i*.14));buzz([150,80,150,80,300]);setTimeout(()=>say(cfg.goal+'. Cieľ splnený'),650)}
-      else{$('msg').textContent=S.n>cfg.goal?'Ideš nad cieľ':'Drepuj!';tone(950,.12);say(S.n)}
+      S.n++;S.last=t;S.peaks.push(ev.peak);S.sets[S.sets.length-1].n=S.n;store();draw();buzz(60);
+      if(S.total>1&&S.n>=cfg.goal)setOver(S.n+'.');
+      else if(S.n===cfg.goal){$('msg').textContent='Cieľ splnený!';[660,880,1100,1320].forEach((f,i)=>tone(f,.22,i*.14));buzz([150,80,150,80,300]);setTimeout(()=>say(cfg.goal+'. Cieľ splnený'),650)}
+      else{$('msg').textContent=S.n>cfg.goal?'Ideš nad cieľ':goMsg();tone(950,.12);say(S.n)}
     }
   }
 }
-function draw(){$('num').textContent=S.n;$('of').textContent='z '+cfg.goal;$('shal').textContent=S.shallow?'Plytké: '+S.shallow:'';$('live').textContent=S.kg?fmt(S.n*S.kg)+' kg':''}
+function draw(){$('num').textContent=S.n;$('of').textContent='z '+cfg.goal;$('shal').textContent=S.shallow?'Plytké: '+S.shallow:'';const N=S.sets.reduce((a,x)=>a+x.n,0);$('live').textContent=S.kg?fmt(N*S.kg)+' kg':''}
 function store(){ // ukladá po každom drepe, aby sa nič nestratilo
-  if(!S.entry){S.entry={t:Date.now(),n:0,kg:S.kg};hist.push(S.entry)}
-  S.entry.n=S.n;saveHist();
+  const x=S.sets[S.sets.length-1];x.n=S.n;
+  if(!x.entry){x.entry={t:Date.now(),n:0,kg:x.kg,g:S.g};hist.push(x.entry)}
+  x.entry.n=x.n;saveHist();
 }
-function finishSensors(){window.removeEventListener('devicemotion',motion);if(S)clearTimeout(S.timer);S=null;sleep();$('run').classList.remove('deep')}
+function finishSensors(){window.removeEventListener('devicemotion',motion);if(S)clearTimeout(S.timer);S=null;sleep();$('run').classList.remove('deep','rest')}
 
 /* ---------- Výsledok a ručný zápis ---------- */
-let R={n:0,kg:0,entry:null,manual:false};
-function result(){
-  if(R.manual&&!R.saving)return paint();
-  hist=hist.filter(h=>h!==R.entry);
-  if(R.n){R.entry=R.entry||{t:Date.now()};R.entry.n=R.n;R.entry.kg=R.kg;hist.push(R.entry)}
-  saveHist();paint();
+let R={sets:[{n:0,kg:0,entry:null}],i:0,g:'',manual:false};
+const one=()=>R.sets[R.i];
+function put(x){ // zapíše jednu sériu do histórie
+  hist=hist.filter(h=>h!==x.entry);
+  if(x.n){x.entry=x.entry||{t:Date.now(),g:R.g};x.entry.n=x.n;x.entry.kg=x.kg;hist.push(x.entry)}
+  saveHist();
 }
+function result(){if(!R.manual)put(one());paint()}
 function paint(){
-  $('tLab').textContent=R.kg?'Zdvihol si dokopy':'Urobil si';
-  $('total').textContent=R.kg?fmt(R.n*R.kg)+' kg':R.n+' '+word(R.n);
-  $('calc').textContent=R.kg?`${R.n} × ${fmt(R.kg)} kg`:'';
-  $('ok').disabled=false;
+  const n=R.sets.reduce((s,x)=>s+x.n,0),kg=R.sets.reduce((s,x)=>s+vol(x),0),m=R.sets.length>1;
+  $('tLab').textContent=kg?'Zdvihol si dokopy':'Urobil si';
+  $('total').textContent=kg?fmt(kg)+' kg':n+' '+word(n);
+  $('calc').textContent=m?`Série: ${R.sets.length}${kg?`, spolu ${n} ${word(n)}`:''}`:kg?`${n} × ${fmt(one().kg)} kg`:'';
+  $('dHow').textContent=m?'Ťukni na sériu a oprav jej drepy alebo váhu.':R.manual?'':'Drepy aj váhu tu môžeš ešte opraviť alebo doplniť.';
+  $('tabs').replaceChildren(...(m?R.sets.map((x,i)=>{
+    const b=document.createElement('button');b.textContent=`${i+1}. ${x.kg?x.n+' × '+fmt(x.kg)+' kg':x.n+' '+word(x.n)}`;
+    b.setAttribute('aria-pressed',i===R.i);b.onclick=()=>{R.i=i;tN();tDK();paint()};return b}):[]));
 }
-const tN=stepper('dN',{min:0,max:9999,step:1,get:()=>R.n,set:v=>{R.n=v;result()}});
-const tDK=stepper('dKg',{min:0,max:500,step:2.5,dec:true,get:()=>R.kg,set:v=>{R.kg=v;result()}});
+const tN=stepper('dN',{min:0,max:9999,step:1,get:()=>one().n,set:v=>{one().n=v;result()}});
+const tDK=stepper('dKg',{min:0,max:500,step:2.5,dec:true,get:()=>one().kg,set:v=>{one().kg=v;result()}});
 function finish(){
   if(!S)return;
-  if(S.phase==='calib'||(S.phase==='wait'&&S.hidden)){fail(S.hidden?'Displej zhasol skôr, než sa začalo počítať. Nevypínaj ho a vypni šetrič batérie.':'Počítanie sa ešte nezačalo. Postav sa pokojne a počkaj na dvojitý tón.');home();return}
-  if(S.phase!=='go'){finishSensors();home();show('home');return}
-  R={n:S.n,kg:S.kg,entry:S.entry,manual:false};
+  if((S.phase==='calib'&&!S.sets.length)||(S.phase==='wait'&&S.hidden)){fail(S.hidden?'Displej zhasol skôr, než sa začalo počítať. Nevypínaj ho a vypni šetrič batérie.':'Počítanie sa ešte nezačalo. Postav sa pokojne a počkaj na dvojitý tón.');home();return}
+  if(!S.sets.length){finishSensors();home();show('home');return}
+  const done=S.sets.filter(x=>x.n),N=done.reduce((a,x)=>a+x.n,0);
+  R={sets:done.length?done:[S.sets[0]],i:0,g:S.g,manual:false};
   const avg=S.peaks.length?Math.round(S.peaks.reduce((a,b)=>a+b)/S.peaks.length):0,sec=Math.round((Date.now()-S.start)/1000);
   // bez posledných 3 sekúnd, vtedy sa mobil vyberá z vrecka
   const top=Math.round(Math.max(0,...S.max.slice(0,-3).filter(Boolean)));
   $('dAvg').textContent=(avg||top)+'°';$('dAvgL').textContent=avg?'priemerná hĺbka':'najväčší sklon';$('dShal').textContent=S.shallow;$('dTime').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
-  $('dTitle').textContent=S.n>=cfg.goal?'Cieľ splnený!':'Koniec série';
+  $('dTitle').textContent=done.length===S.total&&done.every(x=>x.n>=cfg.goal)?'Cieľ splnený!':S.total>1?'Koniec tréningu':'Koniec série';
   $('dHint').textContent=S.hidden?'Displej počas série zhasol a vtedy sa nepočítalo. Nevypínaj ho a vypni šetrič batérie.'
-    :S.n===0&&top<SHALLOW?'Mobil sa takmer nenaklonil. Daj ho do predného vrecka nohavíc, aby ležal na stehne.'
-    :S.n===0||S.shallow>S.n?'Drepy vyšli plytké. Ak si išiel dosť nízko, zníž v nastaveniach hĺbku.'
+    :N===0&&top<SHALLOW?'Mobil sa takmer nenaklonil. Daj ho do predného vrecka nohavíc, aby ležal na stehne.'
+    :N===0||S.shallow>N?'Drepy vyšli plytké. Ak si išiel dosť nízko, zníž v nastaveniach hĺbku.'
     :'Ak sa niečo zarátalo pri vyberaní mobilu, oprav počet drepov.';
   $('dStats').hidden=false;$('cancel').hidden=true;$('ok').textContent='Hotovo';
   finishSensors();tN();tDK();paint();show('done');
 }
 $('manual').onclick=()=>{
-  R={n:cfg.goal,kg:cfg.kg,entry:null,manual:true};
-  $('dTitle').textContent='Zapísať sériu';$('dHint').textContent='';$('dStats').hidden=true;$('cancel').hidden=false;$('ok').textContent='Uložiť';
+  R={sets:Array.from({length:cfg.sets},()=>({n:cfg.goal,kg:cfg.kg,entry:null})),i:0,g:'g'+Date.now(),manual:true};
+  $('dTitle').textContent=cfg.sets>1?'Zapísať tréning':'Zapísať sériu';$('dHint').textContent='';$('dStats').hidden=true;$('cancel').hidden=false;$('ok').textContent='Uložiť';
   tN();tDK();paint();show('done');
 };
 $('cancel').onclick=()=>{home();show('home')};
-$('ok').onclick=()=>{if(R.manual){R.saving=true;result()}R={n:0,kg:0,entry:null,manual:true};home();show('home')};
+$('ok').onclick=()=>{if(R.manual)R.sets.forEach(put);home();show('home')};
 
 /* Koniec len podržaním, aby ho nestlačilo vrecko */
 let ht=null;const sb=$('stop');
@@ -370,9 +439,9 @@ sb.addEventListener('keyup',rel);sb.addEventListener('contextmenu',e=>e.preventD
 
 document.addEventListener('visibilitychange',()=>{
   if(!S)return;
-  if(document.visibilityState!=='visible'){S.hidden=true;return}
+  if(document.visibilityState!=='visible'){if(S.phase!=='rest'&&S.phase!=='end')S.hidden=true;return}
   awake();try{ac&&ac.resume()}catch{}
-  if(S.phase==='go'){S.det.down=false;S.det.low=S.det.angle;S.det.t=null;$('msg').textContent='Displej zhasol, vtedy sa nepočítalo'}
+  if(S.phase==='go'){S.det.down=false;S.det.low=S.det.angle;S.det.t=null;$('msg').textContent='Displej zhasol, vtedy sa nepočítalo. Nevypínaj ho!';tone(180,.5);buzz([300,100,300])}
 });
 home();
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
