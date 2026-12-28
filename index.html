@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Drepomer</title>
+<meta name="description" content="Počítadlo drepov do vrecka">
+<meta name="theme-color" content="#123f8f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Drepomer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--blue:#123f8f;--deep:#0c2d69;--yellow:#ffc629;--red:#d8342b;--white:#fff;--soft:#c9d8f5}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--blue);color:var(--white);font:17px/1.4 system-ui,-apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+.screen{min-height:100dvh;max-width:480px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:20px}
+h1{font-size:30px;font-weight:900;letter-spacing:-.5px}
+h2{font-size:18px;font-weight:800}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;min-height:48px;padding:10px 18px;cursor:pointer;color:var(--white);background:var(--deep);touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--white);outline-offset:3px}
+.main{background:var(--yellow);color:var(--deep);font-size:22px;min-height:64px;width:100%}
+.goal{margin:12px auto 0;width:min(66vw,260px);aspect-ratio:1;border-radius:50%;background:var(--yellow);color:var(--deep);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 0 12px var(--red)}
+.goal b{font-size:88px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+.goalrow{display:flex;gap:10px;margin-top:12px}
+.goalrow button{flex:1;padding:10px 0}
+.set{display:flex;flex-direction:column;gap:14px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:12px}
+input[type=range]{width:100%;height:36px;accent-color:var(--yellow)}
+input[type=checkbox]{width:28px;height:28px;accent-color:var(--yellow);flex:none}
+.small{font-size:15px;color:var(--soft)}
+.stats{display:flex;justify-content:space-between;gap:8px;border-block:2px solid var(--deep);padding:14px 0}
+.stats b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+ul{list-style:none;padding:0}
+li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--deep)}
+.err{background:var(--white);color:#8d1710;padding:12px 14px;border-radius:12px;font-weight:600}
+#run{justify-content:space-between;text-align:center;user-select:none;-webkit-user-select:none}
+#msg{font-size:22px;font-weight:800;min-height:62px;display:flex;align-items:center;justify-content:center}
+.dial{position:relative;width:min(86vw,56dvh,400px);aspect-ratio:1;align-self:center}
+.dial svg{width:100%;height:100%;display:block}
+.dial div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--deep)}
+#num{font-size:min(34vw,22dvh,150px);line-height:1;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-3px}
+#of{font-weight:700;font-size:20px}
+#disc{fill:var(--yellow)}
+#run.deep #disc{fill:var(--white)}
+#stop{position:relative;overflow:hidden;width:100%;min-height:72px;touch-action:none;-webkit-touch-callout:none}
+#stop i{position:absolute;inset:0;background:var(--red);transform:scaleX(0);transform-origin:left}
+#stop.hold i{transform:scaleX(1);transition:transform 1.5s linear}
+#stop span{position:relative}
+.adj{display:flex;align-items:center;justify-content:center;gap:18px}
+.adj b{font-size:96px;line-height:1;font-weight:900;min-width:150px;text-align:center;font-variant-numeric:tabular-nums}
+.adj button{width:60px;height:60px;font-size:28px;padding:0}
+footer{margin-top:auto;text-align:center}
+</style>
+</head>
+<body>
+<main id="home" class="screen">
+  <h1>Drepomer</h1>
+  <p id="err" class="err" role="alert" hidden></p>
+  <div>
+    <div class="goal"><span>Cieľ</span><b id="goal">20</b><span id="goalw">drepov</span></div>
+    <div class="goalrow" style="margin-top:28px"><button data-g="-5">−5</button><button data-g="-1" aria-label="Uber jeden">−1</button><button data-g="1" aria-label="Pridaj jeden">+1</button><button data-g="5">+5</button></div>
+  </div>
+  <button class="main" id="start">Začať</button>
+  <section class="set">
+    <div>
+      <label class="line" for="depth"><span>Hĺbka drepu</span><b id="depthv"></b></label>
+      <input type="range" id="depth" min="40" max="90" step="5">
+      <p class="small">O koľko sa musí skloniť stehno, aby sa drep uznal.</p>
+    </div>
+    <label class="line"><span>Hovoriť čísla nahlas</span><input type="checkbox" id="voice"></label>
+  </section>
+  <div class="stats"><div><b id="sToday">0</b>dnes</div><div><b id="sBest">0</b>rekord série</div><div><b id="sAll">0</b>spolu</div></div>
+  <section id="histBox" hidden>
+    <h2>História</h2><ul id="hist"></ul>
+    <button id="clear" style="margin-top:14px">Vymazať históriu</button>
+  </section>
+  <footer class="small">© pettynko</footer>
+</main>
+
+<main id="run" class="screen" hidden>
+  <p id="msg" role="status"></p>
+  <div class="dial">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle id="disc" cx="100" cy="100" r="78"/>
+      <g fill="none" stroke-width="13" transform="rotate(-90 100 100)">
+        <circle cx="100" cy="100" r="90" stroke="#0c2d69"/>
+        <circle id="arc" cx="100" cy="100" r="90" stroke="#d8342b" pathLength="100" stroke-dasharray="0 100"/>
+        <circle id="mark" cx="100" cy="100" r="90" stroke="#fff" pathLength="100"/>
+      </g>
+    </svg>
+    <div><span id="num">0</span><span id="of"></span></div>
+  </div>
+  <p id="shal" class="small"></p>
+  <button id="stop"><i></i><span>Podrž pre koniec</span></button>
+</main>
+
+<main id="done" class="screen" hidden>
+  <h1 id="dTitle"></h1>
+  <div class="adj"><button id="minus" aria-label="Uber drep">−</button><b id="dNum"></b><button id="plus" aria-label="Pridaj drep">+</button></div>
+  <p class="small" style="text-align:center">Ak sa niečo zarátalo pri vyberaní mobilu, tu to oprav.</p>
+  <div class="stats"><div><b id="dAvg"></b>priemerná hĺbka</div><div><b id="dShal"></b>plytké</div><div><b id="dTime"></b>čas</div></div>
+  <p id="dHint"></p>
+  <button class="main" id="ok" style="margin-top:auto">Hotovo</button>
+</main>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const word=n=>n===1?'drep':n>=2&&n<=4?'drepy':'drepov';
+
+/* ---------- Ukladanie ---------- */
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const cfg=Object.assign({goal:20,depth:60,voice:true},load('drepomer.cfg',{}));
+let hist=load('drepomer.hist',[]);
+
+/* ---------- Počítanie ----------
+   Porovnáva smer gravitácie s postojom zo začiatku. Nezáleží na tom,
+   ako je mobil vo vrecku otočený. */
+const UP=25, SHALLOW=35, MIN_MS=500, MAX_MS=10000;
+class Detector{
+  constructor(ref,depth){this.ref=ref;this.g=[...ref];this.depth=depth;this.t=null;this.down=false;this.peak=0;this.angle=0}
+  add(a,t){
+    const dt=this.t===null?0.016:Math.min(.2,(t-this.t)/1000);this.t=t;
+    const k=1-Math.exp(-dt/.12);
+    this.g=this.g.map((v,i)=>v+k*(a[i]-v));
+    const A=this.angle=angle(this.g,this.ref);
+    if(!this.down&&A>UP){this.down=true;this.t0=t;this.peak=A;this.hit=false}
+    let ev=null;
+    if(this.down){
+      this.peak=Math.max(this.peak,A);
+      if(!this.hit&&A>=this.depth){this.hit=true;ev={type:'deep'}}
+      if(A<UP-5){
+        this.down=false;const d=t-this.t0;
+        if(d>=MIN_MS&&d<=MAX_MS){
+          if(this.hit)ev={type:'rep',peak:this.peak};
+          else if(this.peak>=SHALLOW)ev={type:'shallow',peak:this.peak};
+        }
+      }
+    }else if(A<15){ // pomaly dorovnáva posun mobilu vo vrecku
+      const s=1-Math.exp(-dt/20);this.ref=this.ref.map((v,i)=>v+s*(this.g[i]-v));
+    }
+    return ev;
+  }
+}
+const len=v=>Math.hypot(...v);
+function angle(a,b){const c=(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/(len(a)*len(b)||1);return Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI}
+
+/* ---------- Zvuk ---------- */
+let ac;
+function tone(f,d=.12,at=0,vol=.5){
+  if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
+  o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+}
+function say(s){
+  if(!cfg.voice||!window.speechSynthesis)return;
+  const vs=speechSynthesis.getVoices(),v=vs.find(v=>/^sk/i.test(v.lang))||vs.find(v=>/^cs/i.test(v.lang));
+  if(vs.length&&!v)return;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(s));u.lang=v?v.lang:'sk-SK';if(v)u.voice=v;u.rate=1.15;speechSynthesis.speak(u);
+}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch{}};
+
+/* ---------- Displej nesmie zhasnúť ---------- */
+let wl=null;
+async function awake(){try{wl=await navigator.wakeLock.request('screen')}catch{wl=null}}
+function sleep(){try{wl&&wl.release()}catch{}wl=null}
+
+/* ---------- Obrazovky ---------- */
+function show(id){for(const s of ['home','run','done'])$(s).hidden=s!==id;scrollTo(0,0)}
+function home(){
+  $('goal').textContent=cfg.goal;$('goalw').textContent=word(cfg.goal);
+  $('depth').value=cfg.depth;$('depthv').textContent=cfg.depth+'° · '+(cfg.depth<55?'ľahký':cfg.depth<75?'stredný':'hlboký');
+  $('voice').checked=cfg.voice;
+  const today=new Date().toDateString();
+  $('sToday').textContent=hist.filter(h=>new Date(h.t).toDateString()===today).reduce((s,h)=>s+h.n,0);
+  $('sBest').textContent=hist.reduce((m,h)=>Math.max(m,h.n),0);
+  $('sAll').textContent=hist.reduce((s,h)=>s+h.n,0);
+  $('histBox').hidden=!hist.length;
+  $('hist').replaceChildren(...hist.slice(-30).reverse().map(h=>{
+    const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('b');
+    a.textContent=new Date(h.t).toLocaleString('sk-SK',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    b.textContent=h.n+' '+word(h.n);li.append(a,b);return li}));
+}
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{cfg.goal=Math.max(1,Math.min(999,cfg.goal+ +b.dataset.g));save('drepomer.cfg',cfg);home()});
+$('depth').oninput=e=>{cfg.depth=+e.target.value;save('drepomer.cfg',cfg);home()};
+$('voice').onchange=e=>{cfg.voice=e.target.checked;save('drepomer.cfg',cfg)};
+$('clear').onclick=()=>{if(confirm('Vymazať celú históriu? Nedá sa to vrátiť.')){hist=[];save('drepomer.hist',hist);home()}};
+function fail(t){finishSensors();$('err').textContent=t;$('err').hidden=false;show('home')}
+
+/* ---------- Cvičenie ---------- */
+let S=null;
+$('start').onclick=async()=>{
+  if(S)return;
+  $('err').hidden=true;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
+  say('Priprav sa');
+  if(!window.isSecureContext||!window.DeviceMotionEvent)return fail('Senzor pohybu tu nie je dostupný. Appku treba otvoriť v mobile cez adresu https.');
+  S={phase:'wait',n:0,shallow:0,peaks:[],buf:[],entry:null,seen:0};
+  const cur=S;
+  if(DeviceMotionEvent.requestPermission){
+    let r='';try{r=await DeviceMotionEvent.requestPermission()}catch{r='denied'}
+    if(r==='denied')return fail('Bez prístupu k pohybu sa drepy nedajú počítať. Povoľ ho v nastavení stránky v prehliadači alebo appku zavri a otvor znova.');
+  }
+  window.addEventListener('devicemotion',motion);
+  awake();show('run');
+  $('num').textContent='';$('of').textContent='';$('shal').textContent='';$('arc').setAttribute('stroke-dasharray','0 100');
+  $('mark').setAttribute('stroke-dasharray','1.4 98.6');$('mark').setAttribute('stroke-dashoffset',-(cfg.depth-.7));
+  $('msg').textContent='Daj mobil do predného vrecka a postav sa rovno';
+  let c=8;
+  const tick=()=>{
+    if(S!==cur)return;
+    if(c===6&&!S.seen)return fail('Mobil neposiela údaje zo senzora pohybu. Skús to v Chrome alebo Safari.');
+    if(c>0){$('num').textContent=c;if(c<=3)tone(500);c--;cur.timer=setTimeout(tick,1000)}
+    else{S.phase='calib';S.buf=[];$('num').textContent='';$('msg').textContent='Stoj pokojne…'}
+  };
+  tick();
+};
+function motion(e){
+  const a=e.accelerationIncludingGravity;if(!S||!a||a.x==null)return;
+  S.seen++;const v=[a.x,a.y,a.z],t=performance.now();
+  if(S.phase==='calib'){
+    S.buf.push({v,t});S.buf=S.buf.filter(b=>t-b.t<1200);
+    if(S.buf.length<8||t-S.buf[0].t<1000)return;
+    const m=[0,1,2].map(i=>S.buf.reduce((s,b)=>s+b.v[i],0)/S.buf.length);
+    if(len(m)<5||S.buf.some(b=>angle(b.v,m)>12))return; // ešte sa hýbe
+    S.det=new Detector(m,cfg.depth);S.phase='go';S.start=Date.now();
+    $('msg').textContent='Drepuj!';tone(700,.15);tone(1050,.3,.16);buzz(200);draw();
+  }else if(S.phase==='go'){
+    const ev=S.det.add(v,t);
+    $('arc').setAttribute('stroke-dasharray',Math.min(100,S.det.angle)+' 100');
+    $('run').classList.toggle('deep',S.det.down&&S.det.hit);
+    if(!ev)return;
+    if(ev.type==='deep')tone(620,.08);
+    if(ev.type==='shallow'){S.shallow++;tone(180,.3);$('msg').textContent='Plytký, choď nižšie';draw()}
+    if(ev.type==='rep'){
+      S.n++;S.peaks.push(ev.peak);store();draw();buzz(60);
+      if(S.n===cfg.goal){$('msg').textContent='Cieľ splnený!';[660,880,1100,1320].forEach((f,i)=>tone(f,.22,i*.14));buzz([150,80,150,80,300]);setTimeout(()=>say(cfg.goal+'. Cieľ splnený'),650)}
+      else{$('msg').textContent=S.n>cfg.goal?'Ideš nad cieľ':'Drepuj!';tone(950,.12);say(S.n)}
+    }
+  }
+}
+function draw(){$('num').textContent=S.n;$('of').textContent='z '+cfg.goal;$('shal').textContent=S.shallow?'Plytké: '+S.shallow:''}
+function store(){ // ukladá po každom drepe, aby sa nič nestratilo
+  if(!S.entry){S.entry={t:Date.now(),n:0};hist.push(S.entry)}
+  S.entry.n=S.n;save('drepomer.hist',hist);
+}
+function finishSensors(){window.removeEventListener('devicemotion',motion);if(S)clearTimeout(S.timer);S=null;sleep();$('run').classList.remove('deep')}
+let R=null;
+function finish(){
+  if(!S)return;
+  if(S.phase!=='go'){finishSensors();home();show('home');return}
+  R={n:S.n,entry:S.entry};
+  const avg=S.peaks.length?Math.round(S.peaks.reduce((a,b)=>a+b)/S.peaks.length):0,sec=Math.round((Date.now()-S.start)/1000);
+  $('dAvg').textContent=avg?avg+'°':'–';$('dShal').textContent=S.shallow;$('dTime').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  $('dTitle').textContent=S.n>=cfg.goal?'Cieľ splnený!':'Koniec série';
+  $('dHint').textContent=S.shallow>S.n?'Veľa drepov bolo plytkých. Ak si išiel dosť nízko, zníž v nastavení hĺbku.':'';
+  $('dNum').textContent=S.n;finishSensors();show('done');
+}
+function adj(d){
+  R.n=Math.max(0,R.n+d);$('dNum').textContent=R.n;
+  if(!R.entry){R.entry={t:Date.now(),n:0}}
+  hist=hist.filter(h=>h!==R.entry);if(R.n){R.entry.n=R.n;hist.push(R.entry)}
+  save('drepomer.hist',hist);
+}
+$('minus').onclick=()=>adj(-1);$('plus').onclick=()=>adj(1);
+$('ok').onclick=()=>{home();show('home')};
+
+/* Koniec len podržaním, aby ho nestlačilo vrecko */
+let ht=null;const sb=$('stop');
+const hold=()=>{if(ht)return;sb.classList.add('hold');ht=setTimeout(()=>{rel();finish()},1500)};
+const rel=()=>{clearTimeout(ht);ht=null;sb.classList.remove('hold')};
+sb.addEventListener('pointerdown',hold);
+['pointerup','pointercancel','pointerleave'].forEach(e=>sb.addEventListener(e,rel));
+sb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hold()}});
+sb.addEventListener('keyup',rel);sb.addEventListener('contextmenu',e=>e.preventDefault());
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!S)return;
+  awake();try{ac&&ac.resume()}catch{}
+  if(S.phase==='go'){S.det.down=false;S.det.t=null;$('msg').textContent='Displej zhasol, vtedy sa nepočítalo'}
+});
+home();
+if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
