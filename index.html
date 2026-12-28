@@ -116,6 +116,7 @@ footer{text-align:center}
   <details class="card"><summary>Ako na to</summary>
     <ol>
       <li><b>Pred začiatkom</b> nastav série, drepy, váhu a pauzu. Alebo nechaj, ako je, a váhu doplň na konci.</li>
+      <li>V Nastaveniach si nastav <b>hĺbku</b> podľa vrecka, v ktorom máš mobil. Stupne sú orientačné, najprv sprav pár skúšobných drepov.</li>
       <li>Daj <b>Začať</b> a vlož mobil do predného vrecka. Displej nevypínaj.</li>
       <li>Stoj rovno a počkaj na dvojitý tón. Potom drepuj a medzi drepmi sa vždy vystri.</li>
       <li>Po splnenej sérii začne pauza sama. Ak skončíš skôr, začne po 15 sekundách bez drepu.</li>
@@ -126,12 +127,13 @@ footer{text-align:center}
     <div class="row"><label for="prep">Odpočet<small class="soft">sekundy na prípravu</small></label>
       <div class="step"><button aria-label="Kratšie odpočítavanie">−</button><input id="prep" inputmode="numeric" autocomplete="off"><button aria-label="Dlhšie odpočítavanie">+</button></div></div>
     <div class="row"><label for="depth">Hĺbka drepu<small class="soft">sklon stehna, od ktorého sa drep uzná</small></label><b id="depthv"></b></div>
-    <input type="range" id="depth" min="30" max="75" step="5">
+    <input type="range" id="depth" min="30" max="60" step="5">
+    <p class="soft">Stupne sú len orientačné. Závisia od toho, v ktorom vrecku máš mobil a ako v ňom drží. Pred tréningom si preto sprav pár skúšobných drepov a hĺbku si nastav. Ak ti dobré drepy neberie, zníž ju.</p>
     <div class="row"><label for="voice">Hovoriť čísla nahlas</label><input type="checkbox" id="voice"></div>
   </details>
   <section class="card nums"><div><b id="sAll"></b><span class="soft">drepov spolu</span></div><div><b id="sKg"></b><span class="soft">kg spolu</span></div><div><b id="sBest"></b><span class="soft">rekord série</span></div></section>
   <section class="card" id="histBox" hidden><h2>História</h2><ul id="hist"></ul></section>
-  <footer class="soft">© pettynko · verzia 7</footer>
+  <footer class="soft">© pettynko · verzia 9</footer>
   <div class="bar"><button id="manual">Zapísať ručne</button><button class="main" id="start">Začať</button></div>
 </main>
 
@@ -181,7 +183,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const cfg=Object.assign({goal:20,depth:40,voice:true,kg:0,prep:10,sets:1,rest:60},load('drepomer.cfg',{}));
 if(!cfg.v3){cfg.v3=true;if(cfg.depth===60)cfg.depth=40} // pôvodných 60° bolo pre vrecko priveľa
-cfg.depth=Math.min(75,cfg.depth); // viac vo vrecku väčšinou nevychádza
+cfg.depth=Math.min(60,cfg.depth); // viac vo vrecku väčšinou nevychádza
 let hist=load('drepomer.hist',[]);
 const saveCfg=()=>save('drepomer.cfg',cfg),saveHist=()=>save('drepomer.hist',hist);
 
@@ -341,7 +343,7 @@ $('start').onclick=async()=>{
   };
   tick();
 };
-function calib(){S.phase='calib';S.calib=performance.now();S.buf=[];$('num').textContent='';$('of').textContent='';$('msg').textContent='Stoj pokojne…'}
+function calib(){S.phase='calib';S.calib=performance.now();$('num').textContent='';$('of').textContent='';$('msg').textContent='Stoj pokojne…'}
 const IDLE=15000; // toľko bez drepu znamená, že séria skončila
 const goMsg=()=>S.total>1?`Séria ${S.sets.length} z ${S.total}`:'Drepuj!';
 function rest(txt){ // prestávka; pohyb sa počas nej nepočíta
@@ -367,11 +369,12 @@ function setOver(txt){ // koniec série: buď prestávka, alebo hotovo
 function motion(e){
   const a=e.accelerationIncludingGravity;if(!S||!a||a.x==null)return;
   S.seen++;const v=[a.x,a.y,a.z],t=performance.now();
+  // postoj sa zameriava už počas odpočítavania, aby štart prišiel hneď po ňom
+  if(S.phase==='wait'||S.phase==='rest'||S.phase==='calib'){S.buf.push({v,t});S.buf=S.buf.filter(b=>t-b.t<1200)}
   if(S.phase==='calib'){
-    S.buf.push({v,t});S.buf=S.buf.filter(b=>t-b.t<1200);
     if(S.buf.length<8||t-S.buf[0].t<1000)return;
     const m=[0,1,2].map(i=>S.buf.reduce((s,b)=>s+b.v[i],0)/S.buf.length);
-    if(len(m)<5||(t-S.calib<4000&&S.buf.some(b=>angle(b.v,m)>12)))return; // ešte sa hýbe
+    if(len(m)<5||(t-S.calib<1500&&S.buf.some(b=>angle(b.v,m)>12)))return; // ešte sa hýbe
     S.det=new Detector(m,cfg.depth);S.phase='go';S.start=S.start||Date.now();S.n=0;S.sets.push({n:0,kg:S.kg,entry:null});$('warn').hidden=true;$('info').hidden=false;
     $('msg').textContent=goMsg();tone(700,.15);tone(1050,.3,.16);buzz(200);if(S.total>1)setTimeout(()=>say('Séria '+S?.sets.length),450);draw();
   }else if(S.phase==='go'){
